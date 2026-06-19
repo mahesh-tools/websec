@@ -1,0 +1,38 @@
+name: WebSec CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Run smoke test (help)
+      run: python3 websec.py --help
+
+    - name: Run syntax check on all modules
+      run: |
+        python3 -c "import core.scanner; import core.banner; print('Core OK')"
+        python3 -c "import modules.headers; import modules.ssl_check; import modules.ports; print('Modules OK')"
+        python3 -c "import modules.cookies; import modules.cors; import modules.dns_recon; import modules.redirect_check; print('Modules OK')"
+        python3 -c "import reports.reporter; print('Reporter OK')"
+        python3 -c "import utils.colors; import utils.validator; import utils.logger; print('Utils OK')"
